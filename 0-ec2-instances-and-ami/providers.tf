@@ -1,7 +1,7 @@
 # providers.tf — terraform block + AWS provider for the EC2 + AMI lab.
 # This lesson provisions REAL AWS compute (one EC2 instance and a custom AMI
 # baked from it). `terraform fmt/validate/init` run offline; `plan/apply` need
-# AWS credentials (see .e2e/agnostic/*-require-creds.md).
+# AWS credentials (see .e2e/agnostic/flow-3-apply-done.md and friends).
 
 terraform {
   required_version = ">= 1.5"

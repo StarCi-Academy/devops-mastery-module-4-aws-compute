@@ -6,7 +6,7 @@
 # VPC + AZ). Everything else is hardening (IMDSv2), cost control (root volume
 # size/type, t-family CPU credits) and lifecycle (an AMI baked from this
 # instance for reuse). `terraform fmt/validate/init` run offline; `plan/apply`
-# need real AWS credentials (see .e2e/agnostic/*-require-creds.md).
+# need real AWS credentials (see .e2e/agnostic/flow-3-apply-done.md and friends).
 
 locals {
   # Every resource carries these tags so a tag-filtered cleanup sweeps exactly

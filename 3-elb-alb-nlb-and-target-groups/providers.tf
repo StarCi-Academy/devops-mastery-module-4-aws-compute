@@ -3,7 +3,7 @@
 # (application, L7) with two target groups + a path-based listener rule, plus
 # one NLB (network, L4) with a TCP target group that preserves the client IP.
 # `terraform fmt/validate/init` run offline; `plan/apply` need AWS credentials
-# (see .e2e/agnostic/*-require-creds.md).
+# (see .e2e/agnostic/apply-done.md).
 
 terraform {
   required_version = ">= 1.5"

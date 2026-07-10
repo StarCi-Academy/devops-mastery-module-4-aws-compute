@@ -1,4 +1,9 @@
 # outputs.tf — values printed after apply (read with `terraform output`).
+output "ssm_instance_profile_name" {
+  description = "Name of the IAM instance profile attached to the launch template, letting the SSM Agent register."
+  value       = aws_iam_instance_profile.ssm.name
+}
+
 output "launch_template_id" {
   description = "ID of the launch template the ASG launches instances from."
   value       = aws_launch_template.lab.id

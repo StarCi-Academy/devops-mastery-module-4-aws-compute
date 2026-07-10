@@ -40,6 +40,39 @@ data "aws_subnets" "default" {
 }
 
 # ---------------------------------------------------------------------------
+# IAM role + instance profile — lets the SSM Agent baked into Amazon Linux
+# 2023 authenticate to Systems Manager (Session Manager, Run Command) without
+# embedding any credential on the instance. Without this, every EC2 instance
+# the ASG launches boots WITHOUT an IAM role, the SSM Agent never registers,
+# and `aws ssm send-command` fails with InvalidInstanceId for any instance.
+# ---------------------------------------------------------------------------
+data "aws_iam_policy_document" "ec2_assume" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["ec2.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role" "ssm" {
+  name               = "starci-asg-ssm-${var.lesson}"
+  assume_role_policy = data.aws_iam_policy_document.ec2_assume.json
+  tags               = local.common_tags
+}
+
+resource "aws_iam_role_policy_attachment" "ssm_core" {
+  role       = aws_iam_role.ssm.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+resource "aws_iam_instance_profile" "ssm" {
+  name = "starci-asg-ssm-${var.lesson}"
+  role = aws_iam_role.ssm.name
+}
+
+# ---------------------------------------------------------------------------
 # Launch Template — the immutable, versioned blueprint the ASG launches from.
 # ---------------------------------------------------------------------------
 resource "aws_launch_template" "lab" {
@@ -61,6 +94,22 @@ resource "aws_launch_template" "lab" {
     http_endpoint               = "enabled"
     http_tokens                 = "required"
     http_put_response_hop_limit = 1
+  }
+
+  # Attaches the SSM instance profile so the SSM Agent can register and accept
+  # Run Command / Session Manager without any credential baked into user-data.
+  iam_instance_profile {
+    name = aws_iam_instance_profile.ssm.name
+  }
+
+  # "unlimited" lets a T3 burst past its baseline indefinitely (small surcharge
+  # only if sustained). Without this, "standard" mode throttles the instance
+  # back to baseline the moment its CPU credit balance hits zero — which the
+  # user-data boot script itself already does (installing nginx + stress-ng is
+  # CPU-heavy), so a "standard" instance can never sustain the CPU the target-
+  # tracking policy needs to see for a real scale-out.
+  credit_specification {
+    cpu_credits = "unlimited"
   }
 
   # Free 5-minute basic monitoring is enough for the lab; detailed (1-min)

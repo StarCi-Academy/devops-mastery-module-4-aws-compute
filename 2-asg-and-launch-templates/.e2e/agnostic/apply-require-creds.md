@@ -11,7 +11,11 @@ terraform validate           # PASS — "Success! The configuration is valid."
 - `terraform v1.14.2`, provider `hashicorp/aws v5.100.0`.
 - `fmt` + `init` + `validate` run with NO AWS credentials.
 
-## Online (apply) — REQUIRE-CREDS
+## Online (apply) — DONE (2026-07-10 fix-pass)
+
+Ran for real on AWS us-east-1 (account `242626138702`). Two real infra gaps were found and fixed in `main.tf` during this pass: (1) the launch template had no `iam_instance_profile`, so the SSM Agent could never register and Flow 4's `aws ssm send-command` failed `InvalidInstanceId` for any instance — fixed by adding `aws_iam_role` + `aws_iam_role_policy_attachment` (`AmazonSSMManagedInstanceCore`) + `aws_iam_instance_profile`, wired into the launch template; (2) once SSM worked, the ASG still never scaled out because the T3 "standard" instances had a CPU credit balance of 0 (burned by the user-data's own `dnf install` at boot), throttling them to baseline — fixed by adding `credit_specification { cpu_credits = "unlimited" }`. Full per-flow evidence is in the lesson's `.e2e/agnostic/flow-*-done.md` files (all six flows now `done`); see `decision.md` for the full narrative.
+
+## Online (apply) — REQUIRE-CREDS (superseded — kept for history)
 
 `terraform plan` / `apply` create REAL AWS resources (one launch template, one
 Auto Scaling Group launching 2× `t3.micro`, a target-tracking scaling policy
@@ -45,4 +49,4 @@ Pass criteria when creds are supplied:
   `Successful` without dropping below 90% healthy.
 - `destroy` removes the ASG, template, policy, alarms, and hook (zero orphans).
 
-Status: offline gate PASS; online apply pending lab credentials (require-creds).
+Status: offline gate PASS; online apply DONE for real (see section above) — no longer pending credentials.

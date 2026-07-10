@@ -108,6 +108,9 @@ resource "aws_security_group" "backend" {
 # Two tiny nginx boxes serving distinct text so path routing is observable: the
 # "api" box answers /api/health, the "web" box answers /. user_data installs
 # nginx via cloud-init. IMDSv2 is forced to block the SSRF metadata-theft class.
+# The "api" box ALSO runs a minimal TCP listener on :5432 (socat) so the NLB
+# TCP target group (aws_lb_target_group.tcp) has something to health-check and
+# forward to -- it stands in for a real TCP service (e.g. a DB proxy).
 resource "aws_instance" "api" {
   ami                    = data.aws_ssm_parameter.al2023.value
   instance_type          = var.instance_type
@@ -120,11 +123,26 @@ resource "aws_instance" "api" {
 
   user_data = <<-EOF
     #!/bin/bash
-    dnf install -y nginx
+    dnf install -y nginx socat
     mkdir -p /usr/share/nginx/html/api
     echo 'served by api' > /usr/share/nginx/html/index.html
     echo '{"status":"healthy","tier":"api"}' > /usr/share/nginx/html/api/health
     systemctl enable --now nginx
+
+    cat <<'UNIT' > /etc/systemd/system/tcp-5432.service
+    [Unit]
+    Description=Minimal TCP listener on :5432 (stands in for a DB proxy) for the NLB preserve_client_ip lab
+    After=network.target
+
+    [Service]
+    ExecStart=/usr/bin/socat TCP-LISTEN:5432,fork,reuseaddr SYSTEM:/bin/cat
+    Restart=always
+
+    [Install]
+    WantedBy=multi-user.target
+    UNIT
+    systemctl daemon-reload
+    systemctl enable --now tcp-5432
   EOF
 
   tags = merge(local.common_tags, { Name = "starci-api" })

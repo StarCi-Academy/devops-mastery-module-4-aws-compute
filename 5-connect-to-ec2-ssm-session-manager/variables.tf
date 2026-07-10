@@ -32,7 +32,7 @@ variable "private_subnet_cidr" {
 variable "demo_public_key" {
   description = "Public key SSH chi de TAO aws_key_pair lam doi chung. Instance KHONG dung key nay."
   type        = string
-  default     = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDemoKeyForComparisonOnlyDoNotUseStarciSsmLab demo@starci"
+  default     = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDOI2LmBxBKu+BQMFRBG8sj1y7ZnDK8uOBId20jowfEr demo@starci"
 }
 
 variable "lesson" {

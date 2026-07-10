@@ -20,17 +20,21 @@ locals {
   record_name = "${var.subdomain}.${var.domain}"
 }
 
-# BUG FIX (grounded, Registry): the weighted ALIAS records previously pointed at
-# two ALBs (`starci-alb-stable` / `starci-alb-canary`) looked up via
-# `data "aws_lb"`. Those ALBs are owned by the PREVIOUS ELB lesson; in a fresh
-# account they do not exist, so the data-source lookup failed at plan time
-# ("reading ELBv2 Load Balancers: couldn't find resource") and apply never ran.
-# To make THIS lesson self-contained (apply+destroy in one cycle), the weighted
-# records now ALIAS the CloudFront distribution that this lesson itself creates.
-# CloudFront is a valid ALIAS target whose hosted-zone-id is the fixed global
-# constant `Z2FDTNDATAQYW2` (per the Terraform AWS Provider / Route 53 docs), and
-# its `domain_name` attribute supplies the ALIAS `name`. The weighted 80/20
-# canary + health-check fail-away pedagogy is preserved end to end.
+# ---------------------------------------------------------------------------
+# Data sources — the two existing ALBs from the previous ELB lesson
+# ---------------------------------------------------------------------------
+
+# The weighted ALIAS records below point at two ALBs (`starci-alb-stable` /
+# `starci-alb-canary`) created OUTSIDE this lesson (see prerequisites in the
+# lesson body). Looking them up by name means this lesson does not need to
+# own or recreate them.
+data "aws_lb" "stable" {
+  name = var.stable_alb_name
+}
+
+data "aws_lb" "canary" {
+  name = var.canary_alb_name
+}
 
 # ---------------------------------------------------------------------------
 # Route 53 — hosted zone
